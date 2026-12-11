@@ -1,6 +1,6 @@
-# Video presentation script (target 3:00 to 3:30)
+# Video presentation script (full version about 5:00; cut notes at the end)
 
-About 450 words of narration at a natural pace. **Bold** = what you say. Indented notes = what is on screen.
+About 700 words of narration at a natural pace. **Bold** = what you say. Indented notes = what is on screen.
 
 ---
 
@@ -15,25 +15,25 @@ About 450 words of narration at a natural pace. **Bold** = what you say. Indente
 - **Have these open in tabs/windows:**
   1. Terminal, font at 18pt+, prompt in `~/Dev/AdobeTakeHome`
   2. VS Code (or Finder) on `briefs/summer_glow_ca.json` and `assets/products/`
-  3. Browser tab: GitHub repo page, scrolled to `docs/C4_MODEL.md` component diagram
+  3. Browser tab: GitHub repo page open on `docs/C4_MODEL.md` (check all four diagrams render)
 - **Recording:** QuickTime (File > New Screen Recording) or Loom, with a mic. Webcam bubble is a nice touch for a presentation.
 - **Edit:** the live run takes about 40 seconds; trim or speed up the waiting in editing. Do not fake output.
 
 ---
 
-## 0:00 to 0:20 | Intro
+## 0:00 to 0:25 | Intro
 
 > Webcam or GitHub README with the sample image.
 
 **Hi, I'm Phil Sacchitella. This is my creative automation pipeline for the Forward Deployed Engineer take-home. The problem: a global brand needs hundreds of localized social ads a month, and today that's manual resizing, translating and legal review. This pipeline takes one campaign brief and produces on-brand, localized creatives for every product, aspect ratio and market, with legal and brand checks built in.**
 
-## 0:20 to 0:45 | The input
+## 0:25 to 0:45 | The input
 
 > Show `briefs/summer_glow_ca.json`, then `assets/products/`.
 
 **Here's a brief for a Canadian summer campaign: two products, Toronto and Montreal, the audience, one campaign message, English and French Canadian, four aspect ratios. The citrus water already has an approved product photo in the asset library. The sunscreen doesn't, so the pipeline will have to create it.**
 
-## 0:45 to 1:20 | The run
+## 0:45 to 1:25 | The run
 
 > Terminal. Type and run:
 > `python -m creative_pipeline run briefs/summer_glow_ca.json --vision-qa`
@@ -45,7 +45,7 @@ About 450 words of narration at a natural pace. **Bold** = what you say. Indente
 
 **Sixteen creatives in under a minute.**
 
-## 1:20 to 2:00 | The output
+## 1:25 to 2:20 | The output
 
 > `open output/summer-glow-ca-2027/report.html`. Scroll slowly.
 
@@ -55,20 +55,34 @@ About 450 words of narration at a natural pace. **Bold** = what you say. Indente
 
 **One honest finding: on an early run, Claude's French translation added a whole sentence nobody approved. The report made it easy to catch, and the fix was a hard rule in code: a word limit in the prompt plus a length check that flags long machine copy for human review. AI drafts, deterministic rules decide what ships.**
 
-## 2:00 to 2:20 | The legal gate
+## 2:20 to 2:40 | The legal gate
 
 > Terminal:
 > `python -m creative_pipeline run briefs/bad_claims_example.yaml; echo "exit $?"`
 
 **This brief says "waterproof sunblock." The FDA prohibits both terms on sunscreen. The run stops with exit code 2 before a single image is paid for. Legal owns these rules in a YAML file, so they can change them without touching code.**
 
-## 2:20 to 3:00 | Architecture and decisions
+## 2:40 to 4:30 | Architecture: the C4 model
 
-> Browser: GitHub, `docs/C4_MODEL.md`, component diagram.
+> Browser: GitHub repo, open `docs/C4_MODEL.md`. Scroll to each diagram as you name it.
 
-**Here's the C4 component view. Three decisions I'd highlight. One: reuse before generate. Library, then a content-addressed cache, then generation, with one master image per product so the product looks identical across formats and costs a third as much. Two: only two interfaces touch vendors, ImageProvider and Storage. OpenAI, Gemini, a mock for offline runs, and a Firefly Services adapter that's ready for enterprise credentials all plug in with one setting. Three: deterministic checks always run before the model's judgment. Claude adds value, but it's never the only gate.**
+> **Level 1, System Context** diagram.
 
-## 3:00 to 3:20 | Close
+**Here's the architecture as a C4 model. At the context level there are two human roles with clear ownership. Marketers own the briefs and approve the output. Legal and brand teams own the rules, kept in YAML they can change without a developer. The pipeline depends on three outside systems: Claude for copy and review, an image service for generation, and storage. Every one of them is optional at runtime, so the system still runs with no keys at all.**
+
+> **Level 2, Containers** diagram.
+
+**One level down, the proof of concept is a single Python CLI plus file-based stores: briefs, configuration, the asset library and the output store. The output store holds the generated-asset cache, keyed by provider and prompt, which is where the cost savings come from. Because a run is a pure function of brief and config, scaling up means putting the same code behind a queue with stateless workers.**
+
+> **Level 3, Components** diagram. Point at `ImageProvider` and `Storage`, then at Compliance and Copywriter.
+
+**Inside the CLI there are ten components. Three decisions show up here. One: reuse before generate. The asset resolver checks the library, then the cache, then generates one master image per product, so the product looks identical across formats and costs a third as much. Two: only two interfaces touch vendors, ImageProvider and Storage. OpenAI, Gemini, an offline mock and a Firefly Services adapter all plug in with one setting. Three: deterministic checks always run before the model's judgment. Legal rules run before Claude's legal review, and pixel checks run before Claude's vision review.**
+
+> **Dynamic view** sequence diagram. Point at the legal gate box, then the cache branches.
+
+**The dynamic view shows that order for a single run: copy, the legal gate that can stop everything, cache-aware asset resolution, composition and QA, then the report.**
+
+## 4:30 to 4:55 | Close
 
 > Back to webcam or the README.
 
@@ -76,9 +90,11 @@ About 450 words of narration at a natural pace. **Bold** = what you say. Indente
 
 ---
 
-## If you need to cut to 2:30
+## If you need to cut time
 
-Drop the French-copy story (1:40 to 2:00) and shorten the architecture section to decision one and three.
+- **To about 4:00:** drop the Level 2 paragraph and the dynamic-view line; keep Context and Components.
+- **To about 3:00:** also drop the French-copy paragraph in The output, and shorten Context to its first two sentences.
+- **To about 2:30:** also keep only decisions one and three in Components.
 
 ## Likely follow-up questions to prepare for
 
