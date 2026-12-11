@@ -5,6 +5,8 @@ A local proof of concept that turns a campaign brief into localized, on-brand so
 ![Sample outputs](docs/sample_outputs.png)
 *Offline run: 1:1 and 9:16 from a reused uploaded asset, 16:9 and 9:16 from a generated hero, English and Spanish copy.*
 
+**Docs:** [Architecture (C4 model)](docs/C4_MODEL.md) &middot; [Demo script](docs/DEMO_SCRIPT.md) &middot; [Design decisions](#key-design-decisions) &middot; [Limitations](#assumptions-and-limitations)
+
 ---
 
 ## Quick start (2 minutes, no API keys)
