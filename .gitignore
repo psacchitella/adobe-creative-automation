@@ -1,0 +1,11 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+output/
+.DS_Store
+
+# local tooling, not part of the project
+.github/modernize/

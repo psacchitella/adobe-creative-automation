@@ -1,0 +1,15 @@
+# Global brand guidelines. Every creative is composed and checked against this file.
+name: Brightwell
+voice: >
+  Warm, optimistic and plain-spoken. Short sentences, active verbs, no hype,
+  no exclamation-mark spam, never makes medical or absolute claims.
+primary_colors:      # first = panel/band color, second = accent (CTA button)
+  - "#0B5D63"        # Brightwell teal
+  - "#F4A259"        # sunrise amber
+  - "#F7F3E9"        # cream
+text_color: "#FFFFFF"
+logo: assets/brand/logo.png
+font: assets/fonts/DejaVuSans-Bold.ttf
+logo_position: top-left
+min_brand_color_ratio: 0.04
+min_text_contrast: 4.5

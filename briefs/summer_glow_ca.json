@@ -1,0 +1,27 @@
+{
+  "campaign_id": "summer-glow-ca-2027",
+  "campaign_name": "Brightwell Summer Glow (Canada)",
+  "brand": "config/brand.yaml",
+  "target_region": "Canada, Montreal and Toronto",
+  "target_market": "CA",
+  "target_audience": "Urban young professionals 22-35 who bike and picnic",
+  "campaign_message": "Bright days start here",
+  "cta": "Shop the summer kit",
+  "locales": ["en-CA", "fr-CA"],
+  "aspect_ratios": ["1:1", "4:5", "9:16", "16:9"],
+  "products": [
+    {
+      "id": "citrus-sparkling-water",
+      "name": "Brightwell Citrus Sparkling Water",
+      "category": "beverage",
+      "description": "Lightly sparkling water with real lemon and orange, zero sugar."
+    },
+    {
+      "id": "daily-spf50-sunscreen",
+      "name": "Brightwell Daily SPF 50 Sunscreen",
+      "category": "sunscreen",
+      "description": "Lightweight mineral sunscreen lotion in a squeeze tube.",
+      "visual_notes": "Tube on a park blanket with a bicycle softly out of focus."
+    }
+  ]
+}

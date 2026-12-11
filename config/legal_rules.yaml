@@ -1,0 +1,31 @@
+# Deterministic copy rules, checked BEFORE any image is generated.
+#   severity: block -> stops the run (override with --allow-legal-flags)
+#   severity: warn  -> reported, run continues
+#   categories: only applies to products with that category (empty = all)
+#   locales: language prefixes (empty = all). Matching is case and accent insensitive.
+# Claude adds a second, contextual review on top of this list when enabled.
+rules:
+  # --- global ---
+  - {term: "cure", severity: block, reason: "medical claim"}
+  - {term: "cures", severity: block, reason: "medical claim"}
+  - {term: "miracle", severity: block, reason: "unsubstantiated claim"}
+  - {term: "risk-free", severity: warn, reason: "requires legal substantiation"}
+  - {term: "guaranteed", severity: warn, reason: "guarantee claims need terms attached"}
+  - {term: "#1", severity: warn, reason: "superlative needs third-party substantiation"}
+  - {term: "best in the world", severity: warn, reason: "unsubstantiated superlative"}
+  - {term: "free", severity: warn, reason: "'free' offers need qualifying terms"}
+  # --- sunscreen (US FDA labeling rule bans these terms) ---
+  - {term: "sunblock", severity: block, reason: "FDA prohibits 'sunblock' on sunscreen", categories: [sunscreen]}
+  - {term: "waterproof", severity: block, reason: "FDA prohibits 'waterproof'; use 'water resistant (40/80 min)'", categories: [sunscreen]}
+  - {term: "sweatproof", severity: block, reason: "FDA prohibits 'sweatproof'", categories: [sunscreen]}
+  - {term: "all-day protection", severity: block, reason: "FDA disallows protection claims beyond 2 hours without reapplication", categories: [sunscreen]}
+  - {term: "instant protection", severity: block, reason: "FDA disallows instant protection claims", categories: [sunscreen]}
+  # --- beverage ---
+  - {term: "detox", severity: warn, reason: "health claim, needs substantiation", categories: [beverage]}
+  # --- Spanish ---
+  - {term: "cura", severity: block, reason: "medical claim (es)", locales: [es]}
+  - {term: "garantizado", severity: warn, reason: "guarantee claim (es)", locales: [es]}
+  - {term: "gratis", severity: warn, reason: "'free' offer needs terms (es)", locales: [es]}
+  # --- French ---
+  - {term: "garanti", severity: warn, reason: "guarantee claim (fr)", locales: [fr]}
+  - {term: "gratuit", severity: warn, reason: "'free' offer needs terms (fr)", locales: [fr]}

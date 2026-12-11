@@ -1,0 +1,28 @@
+# US summer campaign. Two products: one has an uploaded hero (reused),
+# one has no asset (generated). Spanish copy is human-approved in the brief,
+# so this brief fully localizes even with no API keys.
+campaign_id: summer-glow-us-2027
+campaign_name: Brightwell Summer Glow (US)
+brand: config/brand.yaml
+target_region: United States, Sun Belt metros
+target_market: US
+target_audience: Active adults 25-40 who spend weekends outdoors
+campaign_message: Bright days start here
+cta: Shop the summer kit
+locales: [en-US, es-US]
+localized_messages:
+  es-US:
+    message: Los días brillantes empiezan aquí
+    cta: Compra el kit de verano
+aspect_ratios: ["1:1", "9:16", "16:9"]
+products:
+  - id: citrus-sparkling-water
+    name: Brightwell Citrus Sparkling Water
+    category: beverage
+    description: Lightly sparkling water with real lemon and orange, zero sugar.
+    visual_notes: Slim can, citrus slices, warm late-afternoon light.
+  - id: daily-spf50-sunscreen
+    name: Brightwell Daily SPF 50 Sunscreen
+    category: sunscreen
+    description: Lightweight, reef-conscious mineral sunscreen lotion in a squeeze tube.
+    visual_notes: Tube on warm sand or a beach towel, soft shadows, summer brightness.

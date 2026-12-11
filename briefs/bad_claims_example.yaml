@@ -1,0 +1,19 @@
+# Intentionally non-compliant copy: demonstrates the legal gate stopping the
+# run BEFORE any (paid) image generation happens. Expect exit code 2.
+campaign_id: bad-claims-demo
+campaign_name: Legal gate demo
+brand: config/brand.yaml
+target_region: United States
+target_market: US
+target_audience: Beachgoers
+campaign_message: Waterproof sunblock with guaranteed all-day protection
+cta: Get yours free
+locales: [en-US]
+aspect_ratios: ["1:1", "9:16", "16:9"]
+products:
+  - id: daily-spf50-sunscreen
+    name: Brightwell Daily SPF 50 Sunscreen
+    category: sunscreen
+  - id: citrus-sparkling-water
+    name: Brightwell Citrus Sparkling Water
+    category: beverage
