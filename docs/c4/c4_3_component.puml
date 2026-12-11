@@ -2,7 +2,7 @@
 ' C4 Level 3: Components inside the Pipeline CLI container
 !include <C4/C4_Component>
 LAYOUT_TOP_DOWN()
-title Component: Pipeline CLI (creative_pipeline package)
+title Component: creative_pipeline engine and its two entry points
 
 ContainerDb(config, "Configuration", "YAML")
 ContainerDb(briefs, "Campaign briefs", "YAML / JSON")
@@ -11,8 +11,10 @@ ContainerDb(outputs, "Output store", "Local / S3")
 System_Ext(claude, "Anthropic Claude API")
 System_Ext(imagegen, "GenAI image service")
 
-Container_Boundary(pkg, "creative_pipeline") {
+Container_Boundary(pkg, "creative_pipeline + entry points") {
+  Component(app, "Studio UI", "app.py, Streamlit", "Forms, live log, gallery, approve / reject, export")
   Component(cli, "CLI", "cli.py", "Commands run / validate; maps failures to exit codes 0-4")
+  Component(rev, "Review and export", "review.py", "approvals.json; ZIP with manifest")
   Component(orch, "Orchestrator", "pipeline.py", "Copy, legal gate, heroes, compose, QA, report; thread pools for I/O")
   Component(models, "Brief and brand models", "models.py, Pydantic", "Schema validation: 2+ products, 3+ ratios, slugs, hex colors")
   Component(llm, "Copywriter", "llm.py", "Claude calls with JSON-schema structured output and deterministic fallbacks")
@@ -25,6 +27,9 @@ Container_Boundary(pkg, "creative_pipeline") {
 }
 
 Rel(cli, orch, "run(brief, options)")
+Rel(app, orch, "run(brief, options)")
+Rel(app, rev, "Approve, reject, export")
+Rel(rev, outputs, "Reads reports, writes approvals")
 Rel(orch, models, "Loads and validates")
 Rel(models, briefs, "Reads")
 Rel(models, config, "Reads brand.yaml")
@@ -36,7 +41,7 @@ Rel(orch, assets, "Resolve hero per product")
 Rel(assets, library, "Looks up existing heroes")
 Rel(assets, providers, "Generate when missing")
 Rel(providers, imagegen, "Image API", "HTTPS")
-Rel(assets, storage, "Cache by provider + prompt hash")
+Rel(assets, storage, "Cache keyed by provider + brief inputs")
 Rel(orch, compose, "Hero x ratio x locale")
 Rel(orch, storage, "Writes creatives")
 Rel(orch, report, "Results")

@@ -16,11 +16,30 @@ git clone <this repo> && cd AdobeTakeHome
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
+# Option A: the Studio web UI (opens in your browser)
+streamlit run app.py
+
+# Option B: the CLI (same engine; for CI and automation)
 python -m creative_pipeline run briefs/summer_glow_us.yaml
 open output/summer-glow-us-2027/report.html      # macOS; use xdg-open on Linux
 ```
 
 With no keys configured the pipeline runs fully offline: a deterministic mock image provider stands in for GenAI and Claude features fall back to templates. Everything else (asset reuse, cropping, text overlay, localization from approved copy, compliance checks, reporting) is the real code path.
+
+### The Studio UI
+
+![Studio review screen](docs/studio_review.png)
+
+`streamlit run app.py` opens a four-step workflow in the browser. It calls the same `run()` function as the CLI, so both front ends produce identical output.
+
+| Step | What it does |
+|---|---|
+| **1. Brief** | Pick an example or upload a brief; edit message, CTA, locales, ratios, products and approved local copy in a form. Validation uses the same Pydantic models and shows problems inline |
+| **2. Run** | Choose the image provider and Claude options; the pipeline log streams live. A legal-gate stop is shown with each flagged term and why |
+| **3. Review** | Gallery filtered by product, ratio, locale, QA status and decision. Each card shows its checks and Claude's vision score, with Approve / Reject / Clear and "Approve all passing" |
+| **4. Export** | ZIP of approved (or all) creatives in `<product>/<ratio>/` folders with a `manifest.json` of QA results and decisions |
+
+Decisions are stored in `output/<campaign>/approvals.json`, separate from `report.json`, so rerunning a campaign never wipes a reviewer's work.
 
 ### Running with real GenAI
 
@@ -110,7 +129,7 @@ Input assets live in `assets/products/<product_id>/` (a file named `hero.*` is p
 
 ```
 output/
-├── _asset_cache/                       # generated heroes, keyed by provider + prompt hash
+├── _asset_cache/                       # generated heroes + their prompts, keyed by provider + brief inputs
 │   └── daily-spf50-sunscreen/mock_3f9c1e2a7b4d.png
 └── summer-glow-us-2027/
     ├── report.html                     # visual contact sheet with per-creative checks
@@ -163,11 +182,13 @@ brief.yaml ─► validate ─► copy per locale ─► LEGAL GATE ─► resol
 | `compose.py` | Crop and layout per ratio, headline auto-fit, logo, CTA |
 | `storage.py` | `Storage` interface with local and S3 backends |
 | `report.py` | JSON + HTML report, logging |
+| `review.py` | Approval decisions and ZIP export with manifest |
 | `pipeline.py` / `cli.py` | Orchestration and CLI |
+| `app.py` | Streamlit Studio UI: a thin front end over `pipeline.run()` and `review.py` |
 
 ## Key design decisions
 
-**1. Reuse before generate, and cache what you generate.** Resolution order is explicit brief path, then the asset library, then a content-addressed cache (`provider + sha256(prompt)`), then generation. Reruns and other markets using the same product cost nothing. This maps directly to the ROI goal: spend GenAI budget only where an asset is truly missing, and the report shows reused vs. generated counts.
+**1. Reuse before generate, and cache what you generate.** Resolution order is explicit brief path, then the asset library, then a cache keyed on the provider and the brief inputs that shape the image (product, market, audience, message, brand palette). It is deliberately not keyed on the final prompt: Claude writes a slightly different prompt each run, which would never hit. The cache is checked before Claude is asked for a prompt, so a hit costs neither an image nor an LLM call, then generation. Reruns and extra locales for the same market cost nothing. This maps directly to the ROI goal: spend GenAI budget only where an asset is truly missing, and the report shows reused vs. generated counts.
 
 **2. One master hero per product, every ratio derived from it.** One generation call per product instead of one per ratio cuts cost roughly 3x and, more importantly, keeps the product looking identical across formats, which is a brand consistency requirement image models struggle with across separate calls.
 
@@ -191,7 +212,7 @@ brief.yaml ─► validate ─► copy per locale ─► LEGAL GATE ─► resol
 | Brand consistency, inconsistent quality | Brand file drives layout, palette, logo, font; pixel-level checks on every output |
 | Relevance and personalization | Per-market audience in prompts, per-locale transcreation, approved local copy |
 | Marketing ROI | Asset reuse, generation cache, one hero per product, cost estimate per run |
-| Slow approvals | Legal gate pre-generation; reviewers scan one HTML report of flags instead of every file |
+| Slow approvals | Legal gate pre-generation; Studio review queue with filters, per-creative checks and one-click approve, then export of approved creatives only |
 | Insights at scale | `report.json` with stable creative IDs, ready to join with platform CTR/conversion data |
 
 ## Assumptions and limitations
@@ -203,12 +224,14 @@ brief.yaml ─► validate ─► copy per locale ─► LEGAL GATE ─► resol
 - **Brand checks are heuristics.** Color presence uses an RGB distance threshold, not a perceptual color space. Logo verification confirms the logo we placed is intact; detecting logos inside arbitrary third-party images would need template matching or a vision model (the `--vision-qa` option covers this with Claude).
 - **Legal rules are examples, not legal advice.** The sunscreen terms reflect the US FDA sunscreen labeling rule; a real deployment would have legal own the rule file per market.
 - **Effort-saved estimate is illustrative**, assuming 20 minutes of manual work per resized/localized variant.
-- **No approval workflow or ad platform publishing.** Next steps would be a review UI (approve/reject per creative, writing decisions back to the report), publishing via Meta/TikTok marketing APIs, and A/B variant generation feeding performance data back into prompt selection.
+- **Single-user review, no publishing.** The Studio is a local tool for one reviewer: no accounts, roles, comments or multi-stage (regional then global) sign-off. Next steps would be those, publishing via Meta/TikTok marketing APIs, and A/B variant generation feeding performance data back into prompt selection.
+- **The Studio runs a campaign in the request.** A run blocks that browser session until it finishes (about 5 seconds offline, under a minute with real GenAI). A multi-user deployment would hand runs to a queue and poll for status.
 - `CLAUDE_MODEL`, `OPENAI_IMAGE_MODEL` and `GEMINI_IMAGE_MODEL` are environment-configurable because model names change frequently.
 
 ## Project layout
 
 ```
+app.py                  Streamlit Studio UI
 creative_pipeline/      pipeline package (see module table above)
   providers/            mock, openai, gemini, firefly
 config/                 brand.yaml, legal_rules.yaml

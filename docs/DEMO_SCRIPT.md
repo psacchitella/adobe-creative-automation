@@ -1,105 +1,128 @@
 # Video presentation script (full version about 5:00; cut notes at the end)
 
-About 700 words of narration at a natural pace. **Bold** = what you say. Indented notes = what is on screen.
+**Bold** = what you say. Indented notes = what is on screen. The demo is UI-first, with one CLI moment to show the same engine runs headless.
 
 ---
 
 ## Before you hit record
 
 - **Hide secrets.** Never open `.env` on camera. Close any terminal tab where keys were pasted.
-- **Warm the cache.** Run the Canada brief once with vision QA so the sunscreen hero is cached (no waiting on image generation in the video):
+- **Start clean, then warm the cache.** So no one waits on image generation in the video:
   ```bash
   cd ~/Dev/AdobeTakeHome && source .venv/bin/activate
-  python -m creative_pipeline run briefs/summer_glow_ca.json --vision-qa
+  rm -rf output
+  python -m creative_pipeline run briefs/summer_glow_ca.json      # caches the generated sunscreen hero
+  rm -rf output/summer-glow-ca-2027                                # clears the run, keeps output/_asset_cache
+  streamlit run app.py
   ```
-- **Have these open in tabs/windows:**
-  1. Terminal, font at 18pt+, prompt in `~/Dev/AdobeTakeHome`
-  2. VS Code (or Finder) on `briefs/summer_glow_ca.json` and `assets/products/`
-  3. Browser tab: GitHub repo page open on `docs/C4_MODEL.md` (check all four diagrams render)
-- **Recording:** QuickTime (File > New Screen Recording) or Loom, with a mic. Webcam bubble is a nice touch for a presentation.
-- **Edit:** the live run takes about 40 seconds; trim or speed up the waiting in editing. Do not fake output.
+- **Have these ready:**
+  1. Browser on the Studio (`http://localhost:8501`), zoom 110 to 125% so text reads on video
+  2. Terminal, font 18pt+, in `~/Dev/AdobeTakeHome`
+  3. Browser tab on the GitHub repo, open on `docs/C4_MODEL.md` (check all four diagrams render)
+- **Recording:** QuickTime (File > New Screen Recording) or Loom, with a mic; a webcam bubble is a nice touch.
+- **Edit:** the live run takes about 30 to 40 seconds with vision QA; trim the wait. Do not fake output.
 
 ---
 
-## 0:00 to 0:25 | Intro
+## 0:00 to 0:20 | Intro
 
-> Webcam or GitHub README with the sample image.
+> Webcam or the GitHub README with the sample image.
 
-**Hi, I'm Phil Sacchitella. This is my creative automation pipeline for the Forward Deployed Engineer take-home. The problem: a global brand needs hundreds of localized social ads a month, and today that's manual resizing, translating and legal review. This pipeline takes one campaign brief and produces on-brand, localized creatives for every product, aspect ratio and market, with legal and brand checks built in.**
+**Hi, I'm Phil Sacchitella. This is my creative automation pipeline for the Forward Deployed Engineer take-home. A global brand needs hundreds of localized social ads a month, and today that means manual resizing, translating and legal review. This tool takes one campaign brief and produces on-brand, localized creatives for every product, size and market, with legal and brand checks and an approval step.**
 
-## 0:25 to 0:45 | The input
+## 0:20 to 0:40 | Setup
 
-> Show `briefs/summer_glow_ca.json`, then `assets/products/`.
+> Terminal: show the README quick start, or type it.
 
-**Here's a brief for a Canadian summer campaign: two products, Toronto and Montreal, the audience, one campaign message, English and French Canadian, four aspect ratios. The citrus water already has an approved product photo in the asset library. The sunscreen doesn't, so the pipeline will have to create it.**
+**Setup is three commands: create a virtual environment, pip install the requirements, and streamlit run app.py. It runs with no API keys at all, using an offline image provider, so reviewers can try it immediately. With keys in a .env file, it uses Claude and OpenAI or Gemini. The sidebar shows which services are connected, never the keys themselves.**
 
-## 0:45 to 1:25 | The run
+## 0:40 to 1:05 | 1. Brief
 
-> Terminal. Type and run:
-> `python -m creative_pipeline run briefs/summer_glow_ca.json --vision-qa`
-> Point at log lines as they appear.
+> Studio, tab 1. Choose `summer_glow_ca.json`. Scroll the form.
 
-**One command. First, Claude transcreates the copy into French Canadian in the brand voice. Then a legal check runs before any image is generated. Next it resolves assets: the citrus photo is reused, and the sunscreen hero comes from the generated-asset cache, so this rerun costs nothing. On a first run, Claude writes the art direction and GPT Image generates it. Then it composes every size, checks the pixels, and Claude reviews each finished ad with vision, in parallel.**
+**Step one is the brief. This one is a Canadian summer campaign: two products, Toronto and Montreal, the audience, one message, English and French Canadian, four aspect ratios. A marketer can edit any of it here. The French copy is blank, so Claude will transcreate it. Validate checks the brief against the same rules the CLI uses.**
 
-> Pause on: `Done in ...s: 16 creatives, status PASS`.
+> Click **Validate brief**. Point at "16 creatives".
 
-**Sixteen creatives in under a minute.**
+## 1:05 to 1:40 | 2. Run
 
-## 1:25 to 2:20 | The output
+> Tab 2. Provider `auto`, Claude on, vision QA on. Click **Run pipeline**. Let the log stream.
 
-> `open output/summer-glow-ca-2027/report.html`. Scroll slowly.
+**Step two. The log streams live. Claude writes the French copy. The legal rules run before any image is generated. The citrus water reuses its approved photo from the asset library; the sunscreen hero was generated by GPT Image on an earlier run and comes from the cache, so this run costs nothing. Then every size is composed and checked, and Claude reviews each finished ad with vision, in parallel.**
 
-**The report is what a reviewer actually looks at. Each format gets its own layout, not just a crop. Square and vertical keep the text band off the product. Vertical keeps text out of the zones where Stories and Reels put their buttons. Widescreen splits into a brand panel and the full product. Every card shows its checks: logo present, brand colors, WCAG text contrast, safe zone, and Claude's vision score with specific feedback.**
+> Pause on the metrics row.
 
-> Point at a fr-CA card.
+**Sixteen creatives, all passed, one image reused, one from cache, about half a minute.**
 
-**One honest finding: on an early run, Claude's French translation added a whole sentence nobody approved. The report made it easy to catch, and the fix was a hard rule in code: a word limit in the prompt plus a length check that flags long machine copy for human review. AI drafts, deterministic rules decide what ships.**
+## 1:40 to 2:30 | 3. Review
 
-## 2:20 to 2:40 | The legal gate
+> Tab 3. Scroll the gallery. Open **Checks** on one card. Filter Locale = fr-CA.
 
-> Terminal:
-> `python -m creative_pipeline run briefs/bad_claims_example.yaml; echo "exit $?"`
+**Step three is where approval cycles get shorter. Each format gets its own layout, not just a crop: square and vertical keep the text off the product, vertical keeps clear of the Stories buttons, and widescreen splits into a brand panel and the full product. Every card shows its checks: logo, brand colors, WCAG contrast, safe zone, and Claude's vision score with specific feedback.**
 
-**This brief says "waterproof sunblock." The FDA prohibits both terms on sunscreen. The run stops with exit code 2 before a single image is paid for. Legal owns these rules in a YAML file, so they can change them without touching code.**
+**One honest finding: on an early run, Claude's French translation added a sentence nobody approved. The fix was a hard rule in code, a word limit plus a length check that flags long machine copy for review. AI drafts, deterministic rules decide what ships.**
 
-## 2:40 to 4:30 | Architecture: the C4 model
+> Click **Approve all passing**, then **Reject** one card.
 
-> Browser: GitHub repo, open `docs/C4_MODEL.md`. Scroll to each diagram as you name it.
+**A reviewer approves everything that passed in one click and rejects what they don't like. Decisions are stored apart from the report, so a rerun never wipes their work.**
 
-> **Level 1, System Context** diagram.
+## 2:30 to 2:45 | 4. Export
 
-**Here's the architecture as a C4 model. At the context level there are two human roles with clear ownership. Marketers own the briefs and approve the output. Legal and brand teams own the rules, kept in YAML they can change without a developer. The pipeline depends on three outside systems: Claude for copy and review, an image service for generation, and storage. Every one of them is optional at runtime, so the system still runs with no keys at all.**
+> Tab 4. "Approved only". Click **Download ZIP**, open it in Finder.
 
-> **Level 2, Containers** diagram.
+**Step four exports only the approved creatives, in product and aspect-ratio folders, with a manifest of every check and decision.**
 
-**One level down, the proof of concept is a single Python CLI plus file-based stores: briefs, configuration, the asset library and the output store. The output store holds the generated-asset cache, keyed by provider and prompt, which is where the cost savings come from. Because a run is a pure function of brief and config, scaling up means putting the same code behind a queue with stateless workers.**
+## 2:45 to 3:05 | The legal gate
 
-> **Level 3, Components** diagram. Point at `ImageProvider` and `Storage`, then at Compliance and Copywriter.
+> Tab 1: choose `bad_claims_example.yaml`, Validate. Tab 2: Run.
 
-**Inside the CLI there are ten components. Three decisions show up here. One: reuse before generate. The asset resolver checks the library, then the cache, then generates one master image per product, so the product looks identical across formats and costs a third as much. Two: only two interfaces touch vendors, ImageProvider and Storage. OpenAI, Gemini, an offline mock and a Firefly Services adapter all plug in with one setting. Three: deterministic checks always run before the model's judgment. Legal rules run before Claude's legal review, and pixel checks run before Claude's vision review.**
+**This brief says "waterproof sunblock." The FDA prohibits both terms on sunscreen, so the run stops before a single image is paid for, and the Studio names each term and why. Legal owns these rules in a YAML file.**
 
-> **Dynamic view** sequence diagram. Point at the legal gate box, then the cache branches.
+## 3:05 to 3:15 | Same engine, headless
 
-**The dynamic view shows that order for a single run: copy, the legal gate that can stop everything, cache-aware asset resolution, composition and QA, then the report.**
+> Terminal: `python -m creative_pipeline run briefs/summer_glow_us.yaml --no-llm`
 
-## 4:30 to 4:55 | Close
+**The Studio is a thin layer. The same engine runs from the command line with exit codes, so it drops straight into CI or a scheduler.**
+
+## 3:15 to 4:45 | Architecture: the C4 model
+
+> Browser: GitHub, `docs/C4_MODEL.md`. Scroll to each diagram as you name it.
+
+> **Level 1, System Context.**
+
+**Here's the architecture as a C4 model. At the context level there are two human roles with clear ownership. Marketers own the briefs and approvals. Legal and brand teams own the rules, kept in YAML they can change without a developer. The system depends on Claude for copy and review, an image service for generation, and storage, and every one of them is optional at runtime.**
+
+> **Level 2, Containers.**
+
+**One level down there are two front ends, the Studio and the CLI, over one engine, plus file-based stores: briefs, configuration, the asset library and the output store, which holds the generated-asset cache and the approvals. A run is a pure function of brief and config, so scaling up means putting the same code behind a queue with workers.**
+
+> **Level 3, Components.** Point at `ImageProvider` and `Storage`, then Compliance and Copywriter.
+
+**Inside the engine, three decisions stand out. One: reuse before generate. Library, then cache, then one generated master image per product, so the product looks identical across formats and costs a third as much. Two: only two interfaces touch vendors, ImageProvider and Storage; OpenAI, Gemini, an offline mock and a Firefly Services adapter all plug in with one setting. Three: deterministic checks always run before the model's judgment. Legal rules run before Claude's legal review, and pixel checks before Claude's vision review.**
+
+> **Dynamic view.** Point at the legal gate, the cache branches, then approvals.
+
+**The dynamic view shows that order for one run: copy, the legal gate that can stop everything, cache-aware asset resolution, composition and QA, then review, approval and export.**
+
+## 4:45 to 5:05 | Close
 
 > Back to webcam or the README.
 
-**For production, I'd put this behind a queue, use Firefly and the customer's DAM, add an approval UI, and feed platform performance data back into the briefs. The repo has the README, the C4 model and twenty-four tests, and it runs with zero API keys. Thanks for watching. I'm looking forward to walking through the code with you.**
+**For production, I'd move runs to a queue, use Firefly and the customer's DAM, add roles and regional sign-off to the review step, and feed platform performance data back into the briefs. The repo has the README, the C4 model and twenty-seven tests, and it runs with zero API keys. Thanks for watching. I'm looking forward to walking through the code with you.**
 
 ---
 
-## If you need to cut time
+## If you need to cut time (the brief asks for 2 to 3 minutes)
 
-- **To about 4:00:** drop the Level 2 paragraph and the dynamic-view line; keep Context and Components.
-- **To about 3:00:** also drop the French-copy paragraph in The output, and shorten Context to its first two sentences.
-- **To about 2:30:** also keep only decisions one and three in Components.
+- **To about 4:00:** drop the Level 2 paragraph, the dynamic-view line and the headless CLI moment.
+- **To about 3:00:** also drop the French-copy paragraph, shorten Setup to one sentence, and keep only Context and Components with decisions one and three.
+- **To about 2:30:** also drop the Export section (mention it in one sentence during Review).
 
 ## Likely follow-up questions to prepare for
 
-- Why one master image instead of generating natively at each aspect ratio? (Cost and cross-format consistency; native per-ratio is a config option worth adding if composition suffers.)
-- How would you scale to hundreds of campaigns a month? (Queue plus stateless workers; `run()` is already a pure function of brief and config.)
-- How do you know the brand checks work? (They measure pixels, tests prove they fail when the logo is covered, and they can audit agency-supplied creatives too.)
+- Why one master image instead of generating natively at each aspect ratio? (Cost and cross-format consistency; native per-ratio generation is worth adding if composition suffers.)
+- Why Streamlit for the UI? (Fastest path to a usable review tool in Python; it holds no pipeline logic, so swapping it for a React app later touches only `app.py`.)
+- How would you scale to hundreds of campaigns a month? (Queue plus stateless workers; `run()` is already a pure function of brief and config; the UI would submit jobs and poll.)
+- How do you know the brand checks work? (They measure pixels; tests prove they fail when the logo is covered; they can audit agency-supplied creatives too.)
 - What happens when a model name changes or an API fails? (Model auto-discovery, retry on 429/5xx, fail fast on 4xx with exit code 4, deterministic fallbacks for every Claude call.)
 - Why not Firefly? (Enterprise-only API access; adapter built to the documented v3 API behind the same interface.)

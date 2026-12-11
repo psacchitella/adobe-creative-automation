@@ -15,7 +15,7 @@ System_Ext(imagegen, "GenAI image service", "Adobe Firefly Services, OpenAI GPT 
 System_Ext(storage, "Asset storage", "Local disk or Amazon S3")
 System_Ext(social, "Social ad platforms", "Meta, TikTok, YouTube (future: publishing and performance data)")
 
-Rel(marketer, pipeline, "Submits brief, runs CLI, reviews HTML report")
+Rel(marketer, pipeline, "Edits brief, runs campaigns, approves creatives", "Studio UI or CLI")
 Rel(legal, pipeline, "Maintains legal_rules.yaml and brand.yaml")
 Rel(pipeline, claude, "Copy and review requests", "HTTPS, JSON schema output")
 Rel(pipeline, imagegen, "Generates missing hero images", "HTTPS")

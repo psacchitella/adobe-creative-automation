@@ -1,0 +1,8 @@
+# Studio theme: Brightwell brand colors from config/brand.yaml
+[theme]
+base = "light"
+primaryColor = "#0B5D63"
+secondaryBackgroundColor = "#F7F3E9"
+
+[browser]
+gatherUsageStats = false

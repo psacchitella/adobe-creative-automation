@@ -3,7 +3,7 @@
 Lookup order for each product:
   1. explicit `hero_image` path in the brief
   2. the asset library: assets/products/<product_id>/hero.* (or any image there)
-  3. the generated-asset cache, keyed by provider + prompt hash (reruns cost nothing)
+  3. the generated-asset cache, keyed by provider + brief inputs (reruns cost nothing)
   4. generate with the configured GenAI provider, then cache it
 
 Every resolution records its source so the run report shows reuse vs. spend.
@@ -75,7 +75,15 @@ def resolve_hero(
     storage: Storage,
     provider: ImageProvider,
     prompt_fn,
+    cache_basis: str,
 ) -> ResolvedAsset:
+    """Find or make the hero for one product.
+
+    `cache_basis` is a deterministic description of everything that should produce the
+    same image (product, market, brand, provider). The cache is keyed on it rather than on
+    the final prompt, because an LLM-written prompt varies run to run and would never hit.
+    The cache is also checked BEFORE asking for a prompt, so a hit costs no LLM call.
+    """
     t0 = time.time()
     if product.hero_image:
         p = (root / product.hero_image)
@@ -89,13 +97,17 @@ def resolve_hero(
         log.info("[%s] reusing library asset %s", product.id, hit)
         return ResolvedAsset(product.id, normalize_png(hit.read_bytes()), "input:library", str(hit))
 
-    prompt = prompt_fn(product)
-    key = f"_asset_cache/{product.id}/{provider.name}_{hashlib.sha256(prompt.encode()).hexdigest()[:12]}.png"
+    digest = hashlib.sha256(f"{provider.name}|{cache_basis}".encode()).hexdigest()[:12]
+    key = f"_asset_cache/{product.id}/{provider.name}_{digest}.png"
+    prompt_key = key[:-4] + ".prompt.txt"
     if storage.exists(key):
+        prompt = storage.get(prompt_key).decode() if storage.exists(prompt_key) else None
         log.info("[%s] cache hit %s", product.id, key)
         return ResolvedAsset(product.id, storage.get(key), "cache", storage.uri(key), prompt)
 
+    prompt = prompt_fn(product)
     log.info("[%s] no asset found; generating with %s", product.id, provider.name)
     png = generate_with_retry(provider, prompt)
     loc = storage.put(key, png)
+    storage.put(prompt_key, prompt.encode())  # keep the prompt that made it, for the report
     return ResolvedAsset(product.id, png, "generated", loc, prompt, time.time() - t0)

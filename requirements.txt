@@ -4,6 +4,9 @@ pydantic>=2.5
 pyyaml>=6.0
 requests>=2.31
 python-dotenv>=1.0
+# web UI (streamlit run app.py)
+streamlit>=1.50
+pandas>=2.0
 # LLM copy + review layer
 anthropic>=0.40
 # image providers (install the one you use)

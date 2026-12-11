@@ -28,7 +28,7 @@ flowchart TB
     storage[("<b>Asset storage</b><br/>[External System]<br/>Local disk or Amazon S3")]
     social["<b>Social ad platforms</b><br/>[External System]<br/>Meta, TikTok, YouTube<br/>(future integration)"]
 
-    marketer -->|"Submits brief, runs CLI,<br/>reviews HTML report"| pipeline
+    marketer -->|"Edits brief, runs campaigns,<br/>approves creatives (Studio UI or CLI)"| pipeline
     legal -->|"Maintains legal_rules.yaml<br/>and brand.yaml"| pipeline
     pipeline -->|"Copy and review requests<br/>[HTTPS, JSON schema output]"| claude
     pipeline -->|"Generates missing heroes<br/>[HTTPS]"| imagegen
@@ -51,7 +51,7 @@ flowchart TB
 
 ## Level 2: Containers
 
-The deployable and data pieces inside the system boundary. For this proof of concept the only runtime container is a Python CLI; the rest are file-based data stores.
+The deployable and data pieces inside the system boundary. There are two runtime containers, a Streamlit web UI and a CLI, and both run the same `creative_pipeline` engine; the rest are file-based data stores.
 
 ```mermaid
 flowchart LR
@@ -60,19 +60,26 @@ flowchart LR
 
     subgraph sys["Creative Automation Pipeline"]
         direction TB
-        cli["<b>Pipeline CLI</b><br/>[Container: Python 3.10+]<br/>Validates briefs, orchestrates the run,<br/>CI-friendly exit codes 0-4"]
+        ui["<b>Studio UI</b><br/>[Container: Streamlit web app]<br/>Brief form, live run log,<br/>review queue, ZIP export"]
+        cli["<b>Pipeline CLI</b><br/>[Container: Python 3.10+]<br/>Validates briefs, runs campaigns,<br/>CI-friendly exit codes 0-4"]
         briefs[("<b>Campaign briefs</b><br/>[YAML / JSON]<br/>Products, market, audience,<br/>message, locales, ratios")]
         config[("<b>Configuration</b><br/>[YAML]<br/>brand.yaml, legal_rules.yaml")]
         library[("<b>Asset library</b><br/>[Local folder]<br/>Uploaded heroes, logo, fonts")]
-        outputs[("<b>Output store</b><br/>[Local folder or S3]<br/>Creatives by product/ratio,<br/>asset cache, reports, log")]
+        outputs[("<b>Output store</b><br/>[Local folder or S3]<br/>Creatives by product/ratio, asset cache,<br/>reports, approvals, log")]
     end
 
     claude["<b>Anthropic Claude API</b><br/>[External System]"]
     imagegen["<b>GenAI image service</b><br/>[External System]<br/>Firefly / OpenAI / Imagen"]
 
     marketer -->|"Authors"| briefs
-    marketer -->|"Runs<br/>[terminal or CI]"| cli
-    marketer -->|"Reviews report.html"| outputs
+    marketer -->|"Edits brief, runs, approves<br/>[browser]"| ui
+    marketer -.->|"Automation<br/>[terminal or CI]"| cli
+    ui -->|"Reads"| briefs
+    ui -->|"Reads"| config
+    ui -->|"Reuses existing assets"| library
+    ui -->|"Writes creatives, cache,<br/>reports, approvals"| outputs
+    ui -->|"Claude + image calls<br/>[HTTPS]"| claude
+    ui -->|"[HTTPS]"| imagegen
     legal -->|"Maintains"| config
     cli -->|"Reads"| briefs
     cli -->|"Reads"| config
@@ -85,26 +92,29 @@ flowchart LR
     classDef container fill:#438dd5,stroke:#2e6295,color:#fff
     classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
     class marketer,legal person
-    class cli,briefs,config,library,outputs container
+    class ui,cli,briefs,config,library,outputs container
     class claude,imagegen ext
     style sys fill:none,stroke:#444,stroke-dasharray:5 5
 ```
 
 **Key points**
-- **Scaling path:** the CLI's `run()` is a pure function of brief + config. In production it moves behind a queue (SQS / Pub/Sub) with stateless workers; the output store is already abstracted for S3.
-- **Cost control lives in the data layer:** the generated-asset cache in the output store is keyed by provider + prompt hash, so reruns and other markets reuse heroes instead of paying again.
+- **Same engine, two front ends:** the Studio and the CLI both call `pipeline.run()`. The UI adds input forms and approvals; it holds no pipeline logic, so CI runs and UI runs produce identical output.
+- **Scaling path:** `run()` is a pure function of brief + config. In production it moves behind a queue (SQS / Pub/Sub) with stateless workers; the output store is already abstracted for S3.
+- **Cost control lives in the data layer:** the generated-asset cache in the output store is keyed by provider + the brief inputs that shape the image (not the LLM-written prompt, which varies run to run), so reruns and extra locales reuse heroes instead of paying again.
 
 ---
 
-## Level 3: Components (inside the Pipeline CLI)
+## Level 3: Components (the engine inside both containers)
 
-The modules of the `creative_pipeline` package and how they collaborate.
+The modules of the `creative_pipeline` package and the two entry points that use it.
 
 ```mermaid
 flowchart TB
-    subgraph pkg["Pipeline CLI: creative_pipeline package"]
+    subgraph pkg["creative_pipeline package, plus entry points"]
         direction TB
+        app["<b>Studio UI</b><br/>[app.py, Streamlit]<br/>Forms, live log, gallery,<br/>approve / reject, export"]
         cli["<b>CLI</b><br/>[cli.py]<br/>run / validate,<br/>exit codes 0-4"]
+        rev["<b>Review and export</b><br/>[review.py]<br/>approvals.json,<br/>ZIP + manifest"]
         orch["<b>Orchestrator</b><br/>[pipeline.py]<br/>Copy, legal gate, heroes,<br/>compose, QA, report"]
         models["<b>Brief and brand models</b><br/>[models.py, Pydantic]<br/>Schema validation"]
         llm["<b>Copywriter</b><br/>[llm.py]<br/>Claude with JSON-schema output,<br/>deterministic fallbacks"]
@@ -124,6 +134,9 @@ flowchart TB
     imagegen["<b>GenAI image service</b><br/>[External]"]
 
     cli -->|"run(brief, options)"| orch
+    app -->|"run(brief, options)"| orch
+    app -->|"Approve, reject,<br/>export"| rev
+    rev -->|"Reads reports,<br/>writes approvals"| outputs
     orch -->|"Load + validate"| models
     models --> briefs
     models -->|"brand.yaml"| config
@@ -135,7 +148,7 @@ flowchart TB
     assets -->|"Look up"| library
     assets -->|"Generate if missing"| providers
     providers -->|"Image API"| imagegen
-    assets -->|"Cache by prompt hash"| storage
+    assets -->|"Cache by brief inputs"| storage
     orch -->|"Hero x ratio x locale"| compose
     orch -->|"Write creatives"| storage
     orch --> report
@@ -145,7 +158,7 @@ flowchart TB
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
     classDef ext fill:#999999,stroke:#6b6b6b,color:#fff
     classDef store fill:#438dd5,stroke:#2e6295,color:#fff
-    class cli,orch,models,llm,compliance,assets,providers,compose,storage,report component
+    class app,cli,rev,orch,models,llm,compliance,assets,providers,compose,storage,report component
     class claude,imagegen ext
     class briefs,config,library,outputs store
     style pkg fill:none,stroke:#444,stroke-dasharray:5 5
@@ -164,13 +177,13 @@ flowchart TB
 sequenceDiagram
     autonumber
     actor M as Campaign marketer
-    participant CLI as Pipeline CLI
+    participant CLI as Studio UI or CLI
     participant C as Claude API
     participant L as Asset library
     participant O as Output store
     participant G as GenAI image service
 
-    M->>CLI: python -m creative_pipeline run brief.yaml
+    M->>CLI: Validate brief and click Run (or: python -m creative_pipeline run brief.yaml)
     CLI->>CLI: Validate brief + brand (Pydantic)
     CLI->>C: Transcreate copy for locales without approved copy
     CLI->>CLI: Legal rules (local, deterministic)
@@ -185,7 +198,7 @@ sequenceDiagram
             alt cache miss
                 CLI->>C: Write art-direction prompt
                 CLI->>G: Generate one square master hero
-                CLI->>O: Cache hero by prompt hash
+                CLI->>O: Cache hero by brief inputs
             end
         end
     end
@@ -196,7 +209,9 @@ sequenceDiagram
         CLI->>C: Review each creative (parallel)
     end
     CLI->>O: Creatives, report.json, report.html, run.log
-    M->>O: Review report.html and approve
+    M->>CLI: Review gallery, approve or reject each creative
+    CLI->>O: approvals.json
+    M->>CLI: Export approved creatives as ZIP + manifest
 ```
 
 ---
@@ -205,10 +220,10 @@ sequenceDiagram
 
 | Concern | POC today | Production direction |
 |---|---|---|
-| Runtime | Local CLI | Container image run by a queue worker or CI job |
+| Runtime | Local Streamlit Studio and CLI | Web app plus queue workers; CLI kept for CI and batch jobs |
 | Trigger | Manual command | Brief upload event (S3 / DAM webhook) or campaign tool API |
 | Storage | Local folder, optional S3 | S3 or Adobe Experience Manager Assets as the DAM |
 | Secrets | `.env` file | Secrets manager (AWS Secrets Manager, Vault) |
 | Image generation | OpenAI / Gemini, Firefly adapter ready | Firefly Services under the customer's enterprise agreement |
-| Review | HTML report | Approval UI writing decisions back to `report.json` |
+| Review | Single-user Studio review queue (`approvals.json`) | Multi-user approvals with roles, comments and regional sign-off |
 | Publishing | Manual upload | Meta / TikTok marketing APIs; performance data fed back for A/B selection |

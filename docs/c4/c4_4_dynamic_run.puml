@@ -5,13 +5,13 @@ LAYOUT_LEFT_RIGHT()
 title Dynamic: one campaign run
 
 Person(marketer, "Campaign marketer")
-Container(cli, "Pipeline CLI", "Python")
+Container(cli, "Studio UI or CLI", "Python")
 System_Ext(claude, "Claude API")
 System_Ext(imagegen, "GenAI image service")
 ContainerDb(library, "Asset library", "Local folder")
 ContainerDb(outputs, "Output store", "Local / S3")
 
-Rel(marketer, cli, "python -m creative_pipeline run brief.yaml")
+Rel(marketer, cli, "Validate brief and click Run (or the CLI run command)")
 Rel(cli, claude, "Transcreate copy for locales without approved copy")
 Rel(cli, claude, "Legal second pass (rule list runs locally first)")
 Rel(cli, cli, "Legal gate: blocking term stops the run, exit 2, nothing generated")
@@ -22,5 +22,6 @@ Rel(cli, imagegen, "Generate one square master hero per product")
 Rel(cli, cli, "Compose every ratio x locale, run pixel brand checks")
 Rel(cli, claude, "Optional vision QA per creative, in parallel")
 Rel(cli, outputs, "Write creatives, report.json, report.html, run.log")
-Rel(marketer, outputs, "Review report.html, approve")
+Rel(marketer, cli, "Review gallery, approve or reject each creative")
+Rel(cli, outputs, "Write approvals.json; export approved ZIP with manifest")
 @enduml

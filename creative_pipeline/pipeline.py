@@ -54,9 +54,20 @@ class RunResult:
         return "fail" if "fail" in statuses else "warn" if "warn" in statuses else "pass"
 
 
-def run(brief_path: str | Path, opts: RunOptions) -> RunResult:
+def _cache_basis(brief, product, brand, llm: bool) -> str:
+    """Everything that should yield the same hero image. Excludes copy and locales,
+    which never appear in the image, so other markets reuse the same hero."""
+    return "|".join([
+        product.model_dump_json(exclude={"hero_image"}),
+        brief.target_region, brief.target_audience, brief.campaign_message,
+        ",".join(brand.primary_colors), f"llm={llm}",
+    ])
+
+
+def run(brief_path: str | Path | CampaignBrief, opts: RunOptions) -> RunResult:
+    """Run one campaign. Accepts a brief file path (CLI) or a validated brief (UI)."""
     t0 = time.time()
-    brief = load_brief(brief_path)
+    brief = brief_path if isinstance(brief_path, CampaignBrief) else load_brief(brief_path)
     brand = load_brand(ROOT / brief.brand)
     campaign_dir = Path(opts.output_dir) / brief.campaign_id
     campaign_dir.mkdir(parents=True, exist_ok=True)
@@ -107,7 +118,8 @@ def run(brief_path: str | Path, opts: RunOptions) -> RunResult:
     with ThreadPoolExecutor(max_workers=opts.workers) as ex:
         heroes = list(ex.map(
             lambda p: resolve_hero(p, ROOT, ROOT / "assets" / "products", storage, provider,
-                                   lambda prod: writer.image_prompt(brief, prod, brand)),
+                                   lambda prod: writer.image_prompt(brief, prod, brand),
+                                   cache_basis=_cache_basis(brief, p, brand, writer.enabled)),
             brief.products,
         ))
     for h in heroes:

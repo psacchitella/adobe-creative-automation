@@ -143,3 +143,28 @@ def test_bad_model_fails_fast_without_retry():
     with pytest.raises(GenerationError):
         generate_with_retry(P(), "x")
     assert P.calls == 1
+
+
+def test_cache_hits_even_when_llm_prompt_varies(tmp_path):
+    """Cache is keyed on brief inputs, not the (non-deterministic) LLM prompt, and is
+    checked before asking for a prompt at all."""
+    from creative_pipeline.assets import resolve_hero
+    from creative_pipeline.storage import LocalStorage
+
+    brief = load_brief(BRIEF)
+    product = brief.products[1]  # no library asset
+    storage = LocalStorage(tmp_path)
+    provider = MockProvider()
+    calls = []
+
+    def varying_prompt(p):
+        calls.append(1)
+        return f"tube on sand, variation {len(calls)}"
+
+    first = resolve_hero(product, ROOT, tmp_path / "empty_lib", storage, provider, varying_prompt, "basis-A")
+    second = resolve_hero(product, ROOT, tmp_path / "empty_lib", storage, provider, varying_prompt, "basis-A")
+    assert first.source == "generated" and second.source == "cache"
+    assert len(calls) == 1                      # no prompt (LLM) call on a cache hit
+    assert second.prompt == first.prompt        # original prompt kept for the report
+    other = resolve_hero(product, ROOT, tmp_path / "empty_lib", storage, provider, varying_prompt, "basis-B")
+    assert other.source == "generated"          # different market/brief -> new image
