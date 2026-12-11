@@ -1,0 +1,31 @@
+@startuml c4_2_container
+' C4 Level 2: Containers
+!include <C4/C4_Container>
+LAYOUT_LEFT_RIGHT()
+title Container: Creative Automation Pipeline
+
+Person(marketer, "Campaign marketer")
+Person(legal, "Legal / brand reviewer")
+
+System_Boundary(sys, "Creative Automation Pipeline") {
+  Container(cli, "Pipeline CLI", "Python 3.10+, argparse", "Validates briefs, orchestrates the run, returns CI-friendly exit codes")
+  ContainerDb(config, "Configuration", "YAML", "brand.yaml (palette, logo, font, thresholds), legal_rules.yaml (terms by category and locale)")
+  ContainerDb(briefs, "Campaign briefs", "YAML / JSON", "Products, market, audience, message, locales, aspect ratios")
+  ContainerDb(library, "Asset library", "Local folder", "Uploaded product heroes, logo, fonts")
+  ContainerDb(outputs, "Output store", "Local folder or S3", "Creatives by product/ratio, generated-asset cache, report.json, report.html, run.log")
+}
+
+System_Ext(claude, "Anthropic Claude API")
+System_Ext(imagegen, "GenAI image service", "Firefly / OpenAI / Imagen")
+
+Rel(marketer, briefs, "Authors")
+Rel(marketer, cli, "Runs", "terminal or CI job")
+Rel(marketer, outputs, "Reviews report.html")
+Rel(legal, config, "Maintains")
+Rel(cli, briefs, "Reads")
+Rel(cli, config, "Reads")
+Rel(cli, library, "Reuses existing assets")
+Rel(cli, outputs, "Writes creatives, cache, reports")
+Rel(cli, claude, "Prompts, transcreation, legal and vision review", "HTTPS")
+Rel(cli, imagegen, "Generates missing heroes", "HTTPS")
+@enduml

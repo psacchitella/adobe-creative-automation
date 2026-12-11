@@ -143,6 +143,8 @@ Organized by product, then aspect ratio, as required. Filenames are self-describ
 
 ## How it works
 
+Full architecture at the C4 levels (context, containers, components, run sequence) is in [docs/C4_MODEL.md](docs/C4_MODEL.md), with C4-PlantUML sources in [docs/c4/](docs/c4/).
+
 ```
 brief.yaml ─► validate ─► copy per locale ─► LEGAL GATE ─► resolve heroes ─► compose ─► brand QA ─► storage + report
                (Pydantic)   (approved copy >    (rules +       (reuse > cache      (per ratio   (pixel checks
@@ -212,5 +214,5 @@ briefs/                 example campaign briefs (YAML and JSON)
 assets/                 brand logo, fonts, product asset library
 tests/                  hermetic pytest suite (mock provider, fake Claude client)
 tools/                  sample asset generator
-docs/                   README images, demo script
+docs/                   C4 architecture model, README images, demo script
 ```

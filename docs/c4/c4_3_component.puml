@@ -1,0 +1,45 @@
+@startuml c4_3_component
+' C4 Level 3: Components inside the Pipeline CLI container
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+title Component: Pipeline CLI (creative_pipeline package)
+
+ContainerDb(config, "Configuration", "YAML")
+ContainerDb(briefs, "Campaign briefs", "YAML / JSON")
+ContainerDb(library, "Asset library", "Local folder")
+ContainerDb(outputs, "Output store", "Local / S3")
+System_Ext(claude, "Anthropic Claude API")
+System_Ext(imagegen, "GenAI image service")
+
+Container_Boundary(pkg, "creative_pipeline") {
+  Component(cli, "CLI", "cli.py", "Commands run / validate; maps failures to exit codes 0-4")
+  Component(orch, "Orchestrator", "pipeline.py", "Copy, legal gate, heroes, compose, QA, report; thread pools for I/O")
+  Component(models, "Brief and brand models", "models.py, Pydantic", "Schema validation: 2+ products, 3+ ratios, slugs, hex colors")
+  Component(llm, "Copywriter", "llm.py", "Claude calls with JSON-schema structured output and deterministic fallbacks")
+  Component(compliance, "Compliance checks", "compliance.py", "Legal rules before generation; logo, palette, WCAG contrast, safe zone on pixels")
+  Component(assets, "Asset resolver", "assets.py", "Reuse, then cache, then generate; retry with backoff, fail fast on 4xx")
+  Component(providers, "Image providers", "providers/*", "ImageProvider interface: Firefly, OpenAI, Gemini, Mock; model auto-discovery")
+  Component(compose, "Compositor", "compose.py, Pillow", "Per-ratio layouts (stack / split), headline auto-fit, logo, CTA")
+  Component(storage, "Storage", "storage.py", "Storage interface: LocalStorage, S3Storage")
+  Component(report, "Reporter", "report.py", "report.json, report.html contact sheet, run.log")
+}
+
+Rel(cli, orch, "run(brief, options)")
+Rel(orch, models, "Loads and validates")
+Rel(models, briefs, "Reads")
+Rel(models, config, "Reads brand.yaml")
+Rel(orch, llm, "Image prompt, localize, legal review, vision review")
+Rel(llm, claude, "Messages API", "HTTPS")
+Rel(orch, compliance, "Legal gate, brand checks")
+Rel(compliance, config, "Reads legal_rules.yaml")
+Rel(orch, assets, "Resolve hero per product")
+Rel(assets, library, "Looks up existing heroes")
+Rel(assets, providers, "Generate when missing")
+Rel(providers, imagegen, "Image API", "HTTPS")
+Rel(assets, storage, "Cache by provider + prompt hash")
+Rel(orch, compose, "Hero x ratio x locale")
+Rel(orch, storage, "Writes creatives")
+Rel(orch, report, "Results")
+Rel(report, storage, "Writes reports")
+Rel(storage, outputs, "Persists")
+@enduml

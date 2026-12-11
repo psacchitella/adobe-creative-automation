@@ -1,0 +1,26 @@
+@startuml c4_4_dynamic_run
+' C4 Dynamic view: the sequence of one campaign run
+!include <C4/C4_Dynamic>
+LAYOUT_LEFT_RIGHT()
+title Dynamic: one campaign run
+
+Person(marketer, "Campaign marketer")
+Container(cli, "Pipeline CLI", "Python")
+System_Ext(claude, "Claude API")
+System_Ext(imagegen, "GenAI image service")
+ContainerDb(library, "Asset library", "Local folder")
+ContainerDb(outputs, "Output store", "Local / S3")
+
+Rel(marketer, cli, "python -m creative_pipeline run brief.yaml")
+Rel(cli, claude, "Transcreate copy for locales without approved copy")
+Rel(cli, claude, "Legal second pass (rule list runs locally first)")
+Rel(cli, cli, "Legal gate: blocking term stops the run, exit 2, nothing generated")
+Rel(cli, library, "Reuse uploaded hero if present")
+Rel(cli, outputs, "Else check generated-asset cache")
+Rel(cli, claude, "Else write art-direction prompt")
+Rel(cli, imagegen, "Generate one square master hero per product")
+Rel(cli, cli, "Compose every ratio x locale, run pixel brand checks")
+Rel(cli, claude, "Optional vision QA per creative, in parallel")
+Rel(cli, outputs, "Write creatives, report.json, report.html, run.log")
+Rel(marketer, outputs, "Review report.html, approve")
+@enduml
